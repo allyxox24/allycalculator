@@ -202,7 +202,7 @@
     <select class="classfilter" id="addHeroSelect">
       <option value="" selected disabled>+ Add hero…</option>
     </select>
-    <button class="btn" id="toggleFormulas">Rarity &amp; star formulas</button>
+    <a class="btn" id="toggleFormulas" href="#formulaTitle">Rarity &amp; star formulas</a>
     <button class="btn ghost danger" id="resetRosterBtn">Reset roster</button>
   </div>
 
@@ -217,7 +217,7 @@
   <div class="count-note" id="countNote"></div>
 
   <div class="drawer hidden" id="drawer">
-    <h2>Rarity &amp; star formulas</h2>
+    <h2 id="formulaTitle">Rarity &amp; star formulas</h2>
     <p class="sub">These tables drive every row's Trigger, Damage, Value and Amount. Edit them if the game rebalances a rarity or adds a new star tier.</p>
     <div class="lookup-grid">
       <div class="lookup-col">
@@ -665,8 +665,11 @@
   // ---------------- formulas drawer ----------------
   var drawer = document.getElementById('drawer');
   document.getElementById('toggleFormulas').addEventListener('click', function(){
-    drawer.classList.toggle('hidden');
-    if (!drawer.classList.contains('hidden')) buildDrawer();
+    drawer.classList.remove('hidden');
+    buildDrawer();
+    requestAnimationFrame(function(){
+      document.getElementById('formulaTitle').scrollIntoView({behavior:'smooth', block:'start'});
+    });
   });
 
   function buildDrawer(){
