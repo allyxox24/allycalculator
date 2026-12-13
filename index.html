@@ -60,15 +60,6 @@
   .brand h1 em{ font-style: normal; color: var(--gold); }
   .brand p{ margin:0; color: var(--text-dim); font-size: 13px; max-width: 520px; }
 
-  .tabbar{ display:flex; gap:4px; background: var(--surface); border:1px solid var(--border); border-radius: var(--radius); padding:3px; }
-  .tabbar button{
-    appearance:none; border:none; background:transparent; color: var(--text-dim);
-    font-family: var(--sans); font-size: 13px; font-weight:600; padding: 8px 16px;
-    border-radius: 4px; cursor:pointer; transition: background .15s, color .15s;
-  }
-  .tabbar button:hover{ color: var(--text); }
-  .tabbar button.on{ background: var(--gold); color: #17130a; }
-
   /* ---- toolbar ---- */
   .toolbar{
     display:flex; align-items:center; gap: 10px; flex-wrap: wrap;
@@ -194,11 +185,7 @@
   <header class="top">
     <div class="brand">
       <h1>Ally's <em>Hero Calculator</em></h1>
-      <p>Bonus-attack rating calculator. Enter ATK and star rank to rate your own roster, or browse base values to plan who to invest in.</p>
-    </div>
-    <div class="tabbar" id="tabbar">
-      <button data-tab="personal" class="on">Personal Roster</button>
-      <button data-tab="base">Base Values</button>
+      <p>Bonus-attack rating calculator. Edit hero ATK and star rank to compare your roster; base-only entries start at 0 ATK.</p>
     </div>
   </header>
 
@@ -216,7 +203,7 @@
       <option value="" selected disabled>+ Add hero…</option>
     </select>
     <button class="btn" id="toggleFormulas">Rarity &amp; star formulas</button>
-    <button class="btn ghost danger" id="resetTabBtn">Reset all data</button>
+    <button class="btn ghost danger" id="resetRosterBtn">Reset roster</button>
   </div>
 
   <div class="tablewrap">
@@ -231,7 +218,7 @@
 
   <div class="drawer hidden" id="drawer">
     <h2>Rarity &amp; star formulas</h2>
-    <p class="sub">These tables drive every row's Trigger, Damage, Value and Amount. Edit them if the game rebalances a rarity or adds a new star tier — changes apply to both Personal and Base tabs immediately.</p>
+    <p class="sub">These tables drive every row's Trigger, Damage, Value and Amount. Edit them if the game rebalances a rarity or adds a new star tier.</p>
     <div class="lookup-grid">
       <div class="lookup-col">
         <h3>Rarity → trigger chance &amp; base damage</h3>
@@ -254,11 +241,12 @@
   <footer class="formula-note">
     <p><code>Damage = BaseDamage(rarity) + (StarOrder − 1) × 10%</code> &nbsp;·&nbsp;
     <code>Value = ATK × Trigger(rarity) × Damage</code> &nbsp;·&nbsp;
-    <code>Amount = Damage × ATK</code> — Value weighs a hero's bonus attack by how often it triggers; Amount is the raw strength of the hit if it lands. Edits and added heroes are saved automatically in this browser.</p>
+    <code>Amount = Damage × ATK</code> — Value weighs a hero's bonus attack by how often it triggers; Amount is the raw strength of the hit if it lands. Edits are saved automatically in this browser.</p>
   </footer>
 
 </div>
 
+<script src="hero-catalog.js"></script>
 <script>
 (function(){
   "use strict";
@@ -277,7 +265,9 @@
   ];
 
   var LS_LOOKUP = 'valorindex_lookup_v1';
-  var LS_DATA_PREFIX = 'valorindex_data_';   // + tab name
+  var LS_ROSTER = 'valorindex_data_roster_v1';
+  var LS_LEGACY_PERSONAL = 'valorindex_data_personal';
+  var LS_LEGACY_BASE = 'valorindex_data_base';
 
   function loadLookup(){
     try{
@@ -312,33 +302,95 @@
     return {trigger:trigger, damage:damage, value:value, amount:amount};
   }
 
-  // ---------------- embedded starting rosters ----------------
-  var SEED_PERSONAL = [{"name": "Joan of Arc", "cat": "UR+", "star": "Yellow", "atk": 13.4, "cls": "Cavalry", "note": "Attacks an additional 12% per 15% missing HP"}, {"name": "Ragnar", "cat": "UR+", "star": "Green", "atk": 8.69, "cls": "Shieldman", "note": "Enemy skill damage reduction bonus reduced by 20% for 2 turns For 3 turns, when the target gains buff, buff transfers to allies"}, {"name": "Achilles", "cat": "UR", "star": "Yellow", "atk": 7.12, "cls": "Pikeman", "note": ""}, {"name": "Arthur", "cat": "UR+", "star": "Green", "atk": 6.29, "cls": "Archer", "note": "Increases personal skill damage reduction by 20% for 3 turns Damage over time equal to 75% of allies attack for 3 turns"}, {"name": "Shakespeare", "cat": "UR", "star": "Blue", "atk": 5.99, "cls": "Pikeman", "note": "If in first 5 turns, 110% extra damage, or extra damage equivalent to 55% ATK otherwise"}, {"name": "Tutankhamun", "cat": "UR", "star": "Blue", "atk": 5.81, "cls": "Archer", "note": "If critical chance hit, removes 1 buff from enemies"}, {"name": "Charlemagne", "cat": "UR", "star": "Purple", "atk": 5.16, "cls": "Archer", "note": "Damage over time dealt equal to total 65% total ATK for 3 turns"}, {"name": "Lancelot", "cat": "UR+", "star": "Green", "atk": 5.64, "cls": "Cavalry", "note": ""}, {"name": "Augustus", "cat": "UR", "star": "Purple", "atk": 5.1, "cls": "Shieldman", "note": "50% chance to recover 16% max ally HP, 50% chance to deal 153% of ATK"}, {"name": "Blackbeard", "cat": "UR", "star": "Purple", "atk": 5.04, "cls": "Archer", "note": ""}, {"name": "Da Vinci", "cat": "UR", "star": "Blue", "atk": 4.98, "cls": "Shieldman", "note": "Reduces enemy skill damage by bonus of 22% for 2 turns, if target has 2 or fewer debuffs also reduces enemies' atk bonus by 22% for 2 turns"}, {"name": "Lagertha", "cat": "UR+", "star": "Green", "atk": 5.46, "cls": "Shieldman", "note": ""}, {"name": "Richard", "cat": "UR", "star": "Blue", "atk": 4.85, "cls": "Cavalry", "note": "59% chance to not recieve any debuffs for next 2 turns"}, {"name": "Spartacus", "cat": "UR+", "star": "Blue", "atk": 4.8, "cls": "Shieldman", "note": "Gives shield 21% of total HP, increases skill damage by 21% for 3 turns"}, {"name": "Alexander", "cat": "UR", "star": "Blue", "atk": 4.76, "cls": "Cavalry", "note": ""}, {"name": "Victoria", "cat": "UR", "star": "Blue", "atk": 4.66, "cls": "Cavalry", "note": ""}, {"name": "Billy the Kid", "cat": "UR+", "star": "Blue", "atk": 4.65, "cls": "Cavalry", "note": ""}, {"name": "Newton", "cat": "UR", "star": "Blue", "atk": 4.59, "cls": "Shieldman", "note": ""}, {"name": "Napoleon", "cat": "UR", "star": "Green", "atk": 4.81, "cls": "Pikeman", "note": ""}, {"name": "Heracles", "cat": "UR+", "star": "Green", "atk": 4.72, "cls": "Pikeman", "note": ""}, {"name": "Hermes", "cat": "UR+", "star": "Green", "atk": 4.57, "cls": "Shieldman", "note": ""}, {"name": "Caesar", "cat": "UR+", "star": "Green", "atk": 4.52, "cls": "Archer", "note": ""}, {"name": "Gawain", "cat": "UR", "star": "Green", "atk": 4.5, "cls": "Pikeman", "note": ""}, {"name": "Pompey", "cat": "UR+", "star": "Green", "atk": 4.48, "cls": "Cavalry", "note": ""}, {"name": "Odysseus", "cat": "UR+", "star": "Green", "atk": 4.43, "cls": "Shieldman", "note": ""}, {"name": "Guinevere", "cat": "UR", "star": "Green", "atk": 3.94, "cls": "Cavalry", "note": ""}, {"name": "Dante", "cat": "SSR", "star": "Red", "atk": 5.02, "cls": "Archer", "note": ""}, {"name": "Hammurabi", "cat": "SSR", "star": "Red", "atk": 4.97, "cls": "Shieldman", "note": ""}, {"name": "Hector", "cat": "SSR", "star": "Yellow", "atk": 5.17, "cls": "Pikeman", "note": ""}, {"name": "Socrates", "cat": "SSR", "star": "Yellow", "atk": 4.89, "cls": "Cavalry", "note": ""}, {"name": "Gilgamesh", "cat": "SSR", "star": "Purple", "atk": 4.81, "cls": "Pikeman", "note": ""}, {"name": "Confucius", "cat": "SSR", "star": "Purple", "atk": 4.69, "cls": "Pikeman", "note": ""}, {"name": "Galileo", "cat": "SSR", "star": "Purple", "atk": 4.64, "cls": "Shieldman", "note": ""}, {"name": "Livia", "cat": "SSR", "star": "Purple", "atk": 4.62, "cls": "Shieldman", "note": ""}, {"name": "Michelangelo", "cat": "SSR", "star": "Purple", "atk": 4.59, "cls": "Archer", "note": ""}, {"name": "Alfred", "cat": "SSR", "star": "Purple", "atk": 4.57, "cls": "Cavalry", "note": ""}, {"name": "Eleanor", "cat": "SSR", "star": "Purple", "atk": 4.53, "cls": "Archer", "note": ""}, {"name": "Tesla", "cat": "SSR", "star": "Blue", "atk": 4.45, "cls": "Pikeman", "note": ""}, {"name": "Homer", "cat": "SR", "star": "Shiny Blue", "atk": 4.52, "cls": "Archer", "note": ""}, {"name": "Noah", "cat": "SR", "star": "Shiny Blue", "atk": 4.52, "cls": "Shieldman", "note": ""}, {"name": "Prometheus", "cat": "SR", "star": "Shiny Yellow", "atk": 4.74, "cls": "Pikeman", "note": ""}, {"name": "Louis XIV", "cat": "SSR", "star": "Blue", "atk": 4.38, "cls": "Pikeman", "note": ""}, {"name": "Adam", "cat": "SR", "star": "Shiny Yellow", "atk": 4.5, "cls": "Archer", "note": ""}, {"name": "Darwin", "cat": "SSR", "star": "Green", "atk": 4.02, "cls": "Archer", "note": ""}, {"name": "Catherine de Medici", "cat": "SR", "star": "Red", "atk": 4.21, "cls": "Pikeman", "note": ""}, {"name": "Hatshepsut", "cat": "SR", "star": "Red", "atk": 4.17, "cls": "Cavalry", "note": ""}, {"name": "Franklin", "cat": "SSR", "star": "Green", "atk": 3.86, "cls": "Shieldman", "note": ""}, {"name": "Mary", "cat": "SR", "star": "Yellow", "atk": 4.35, "cls": "Pikeman", "note": ""}, {"name": "Isabella", "cat": "SR", "star": "Red", "atk": 4.07, "cls": "Archer", "note": ""}, {"name": "Hannibal", "cat": "SR", "star": "Red", "atk": 4.04, "cls": "Cavalry", "note": ""}, {"name": "Hypatia", "cat": "SR", "star": "Red", "atk": 4.01, "cls": "Shieldman", "note": ""}, {"name": "Beethoven", "cat": "SSR", "star": "Green", "atk": 3.69, "cls": "Cavalry", "note": ""}, {"name": "Columbus", "cat": "SSR", "star": "Green", "atk": 3.68, "cls": "Shieldman", "note": ""}, {"name": "Dido", "cat": "R", "star": "Max", "atk": 4.35, "cls": "Pikeman", "note": ""}, {"name": "Cu Chulainn", "cat": "R", "star": "Max", "atk": 4.33, "cls": "Pikeman", "note": ""}, {"name": "Wallace", "cat": "SR", "star": "Yellow", "atk": 3.94, "cls": "Shieldman", "note": ""}, {"name": "Saladin", "cat": "SR", "star": "Yellow", "atk": 3.93, "cls": "Cavalry", "note": ""}, {"name": "Victor Hugo", "cat": "SR", "star": "Yellow", "atk": 3.87, "cls": "Archer", "note": ""}, {"name": "Marco Polo", "cat": "R", "star": "Max", "atk": 4.06, "cls": "Cavalry", "note": ""}, {"name": "James Watt", "cat": "SR", "star": "Purple", "atk": 3.99, "cls": "Pikeman", "note": ""}, {"name": "Archimedes", "cat": "R", "star": "Shiny Purple", "atk": 4.01, "cls": "Shieldman", "note": ""}, {"name": "Edison", "cat": "SR", "star": "Purple", "atk": 3.74, "cls": "Archer", "note": ""}, {"name": "Anderson", "cat": "SR", "star": "Purple", "atk": 3.73, "cls": "Shieldman", "note": ""}, {"name": "Drake", "cat": "SR", "star": "Purple", "atk": 3.7, "cls": "Archer", "note": ""}, {"name": "Elizabeth", "cat": "SR", "star": "Purple", "atk": 3.68, "cls": "Cavalry", "note": ""}, {"name": "Chaucer", "cat": "R", "star": "Shiny Blue", "atk": 3.87, "cls": "Shieldman", "note": ""}, {"name": "Cervantes", "cat": "R", "star": "Shiny Yellow", "atk": 3.84, "cls": "Archer", "note": ""}, {"name": "Robin Hood", "cat": "R", "star": "Shiny Yellow", "atk": 3.83, "cls": "Archer", "note": ""}, {"name": "Himiko", "cat": "R", "star": "Shiny Yellow", "atk": 3.78, "cls": "Cavalry", "note": ""}, {"name": "Florence Nightingale", "cat": "R", "star": "Red", "atk": 3.81, "cls": "Pikeman", "note": ""}, {"name": "Anne Bonny", "cat": "R", "star": "Red", "atk": 3.67, "cls": "Archer", "note": ""}, {"name": "Hamilton", "cat": "R", "star": "Red", "atk": 3.63, "cls": "Cavalry", "note": ""}, {"name": "Mary Shelley", "cat": "R", "star": "Red", "atk": 3.6, "cls": "Shieldman", "note": ""}];
-  var SEED_BASE = [{"name":"Achilles","cat":"UR","star":"Green","atk":138400.0,"cls":"","note":""},{"name":"Adam","cat":"SR","star":"Green","atk":45980.0,"cls":"","note":""},{"name":"Alexander","cat":"UR","star":"Green","atk":127300.0,"cls":"","note":""},{"name":"Alexander Hamilton","cat":"R","star":"Green","atk":9922.0,"cls":"","note":""},{"name":"Alfred","cat":"SSR","star":"Green","atk":97830.0,"cls":"","note":""},{"name":"Anderson","cat":"SR","star":"Green","atk":26240.0,"cls":"","note":""},{"name":"Anne Bonny","cat":"R","star":"Green","atk":9749.0,"cls":"","note":""},{"name":"Apollo","cat":"UR+","star":"Green","atk":144500.0,"cls":"","note":""},{"name":"Archimedes","cat":"R","star":"Green","atk":12420.0,"cls":"","note":""},{"name":"Arthur","cat":"UR+","star":"Green","atk":145400.0,"cls":"","note":"Increases personal skill damage reduction by 20% for 3 turns Damage over time equal to 75% of allies attack for 3 turns"},{"name":"Augustus","cat":"UR","star":"Green","atk":142800.0,"cls":"","note":"50% chance to recover 16% max ally HP, 50% chance to deal 153% of ATK"},{"name":"Beethoven","cat":"SSR","star":"Green","atk":68810.0,"cls":"","note":""},{"name":"Billy the Kid","cat":"UR+","star":"Green","atk":82170.0,"cls":"","note":""},{"name":"Bjorn Ironside","cat":"UR","star":"Green","atk":144600.0,"cls":"","note":""},{"name":"Blackbeard","cat":"UR","star":"Green","atk":144600.0,"cls":"","note":""},{"name":"Buffalo Bill","cat":"UR+","star":"Green","atk":144600.0,"cls":"","note":""},{"name":"Caesar","cat":"UR+","star":"Green","atk":130700.0,"cls":"","note":""},{"name":"Catherine de Medici","cat":"SR","star":"Green","atk":24360.0,"cls":"","note":""},{"name":"Cervantes","cat":"R","star":"Green","atk":12360.0,"cls":"","note":""},{"name":"Charlemagne","cat":"UR","star":"Green","atk":142100.0,"cls":"","note":"Damage over time dealt equal to total 65% total ATK for 3 turns"},{"name":"Charles Darwin","cat":"SSR","star":"Green","atk":78870.0,"cls":"","note":""},{"name":"Chaucer","cat":"R","star":"Green","atk":14290.0,"cls":"","note":""},{"name":"Cleopatra","cat":"UR+","star":"Green","atk":14290.0,"cls":"","note":""},{"name":"Circe","cat":"UR+","star":"Green","atk":14290.0,"cls":"","note":""},{"name":"Columbus","cat":"SSR","star":"Green","atk":49360.0,"cls":"","note":""},{"name":"Confucius","cat":"SSR","star":"Green","atk":83660.0,"cls":"","note":""},{"name":"Cu Chulainn","cat":"R","star":"Green","atk":21540.0,"cls":"","note":""},{"name":"Da Vinci","cat":"UR","star":"Green","atk":141600.0,"cls":"","note":"Reduces enemy skill damage by bonus of 22% for 2 turns, if target has 2 or fewer debuffs also reduces enemies' atk bonus by 22% for 2 turns"},{"name":"Dante","cat":"SSR","star":"Green","atk":84100.0,"cls":"","note":""},{"name":"Dracula","cat":"UR+","star":"Green","atk":307100.0,"cls":"","note":""},{"name":"Dido","cat":"R","star":"Green","atk":23030.0,"cls":"","note":""},{"name":"Drake","cat":"SR","star":"Green","atk":28600.0,"cls":"","note":""},{"name":"Eleanor","cat":"SSR","star":"Green","atk":83860.0,"cls":"","note":""},{"name":"Elizabeth","cat":"SR","star":"Green","atk":27190.0,"cls":"","note":""},{"name":"Florence Nightingale","cat":"R","star":"Green","atk":10360.0,"cls":"","note":""},{"name":"Franklin","cat":"SSR","star":"Green","atk":68150.0,"cls":"","note":""},{"name":"Galileo","cat":"SSR","star":"Green","atk":96490.0,"cls":"","note":""},{"name":"Gawain","cat":"UR","star":"Green","atk":99590.0,"cls":"","note":""},{"name":"Gilgamesh","cat":"SSR","star":"Green","atk":91190.0,"cls":"","note":""},{"name":"Guinevere","cat":"UR","star":"Green","atk":0,"cls":"","note":""},{"name":"Guan Yu","cat":"UR","star":"Green","atk":307100.0,"cls":"","note":""},{"name":"Hammurabi","cat":"SSR","star":"Green","atk":84760.0,"cls":"","note":""},{"name":"Hannibal","cat":"SR","star":"Green","atk":26300.0,"cls":"","note":""},{"name":"Harry Houdini","cat":"UR+","star":"Green","atk":144500.0,"cls":"","note":""},{"name":"Hatshepsut","cat":"SR","star":"Green","atk":39280.0,"cls":"","note":""},{"name":"Hector","cat":"SSR","star":"Green","atk":89230.0,"cls":"","note":""},{"name":"Heracles","cat":"UR+","star":"Green","atk":0,"cls":"","note":""},{"name":"Hermes","cat":"UR+","star":"Green","atk":142100.0,"cls":"","note":""},{"name":"Himiko","cat":"R","star":"Green","atk":11090.0,"cls":"","note":""},{"name":"Homer","cat":"SR","star":"Green","atk":45250.0,"cls":"","note":""},{"name":"Hypatia","cat":"SR","star":"Green","atk":26900.0,"cls":"","note":""},{"name":"Isabella","cat":"SR","star":"Green","atk":25500.0,"cls":"","note":""},{"name":"James Watt","cat":"SR","star":"Green","atk":27160.0,"cls":"","note":""},{"name":"Joan of Arc","cat":"UR+","star":"Green","atk":161900.0,"cls":"","note":"Attacks an additional 12% per 15% missing HP"},{"name":"Lagertha","cat":"UR+","star":"Green","atk":307100.0,"cls":"","note":""},{"name":"Lancelot","cat":"UR+","star":"Green","atk":307100.0,"cls":"","note":""},{"name":"Livia","cat":"SSR","star":"Green","atk":88360.0,"cls":"","note":""},{"name":"Louis XIV","cat":"SSR","star":"Green","atk":90390.0,"cls":"","note":""},{"name":"Lu Bu","cat":"UR","star":"Green","atk":307100.0,"cls":"","note":""},{"name":"Marco Polo","cat":"R","star":"Green","atk":13730.0,"cls":"","note":""},{"name":"Mary","cat":"SR","star":"Green","atk":41960.0,"cls":"","note":""},{"name":"Mary Shelley","cat":"R","star":"Green","atk":12120.0,"cls":"","note":""},{"name":"Merlin","cat":"UR+","star":"Green","atk":307100.0,"cls":"","note":""},{"name":"Michelangelo","cat":"SSR","star":"Green","atk":85980.0,"cls":"","note":""},{"name":"Mime Genius","cat":"UR+","star":"Green","atk":13730.0,"cls":"","note":""},{"name":"Miyamoto Musashi","cat":"UR","star":"Green","atk":307100.0,"cls":"","note":""},{"name":"Napoleon","cat":"UR","star":"Green","atk":130900.0,"cls":"","note":""},{"name":"Newton","cat":"UR","star":"Green","atk":123800.0,"cls":"","note":""},{"name":"Noah","cat":"SR","star":"Green","atk":46160.0,"cls":"","note":""},{"name":"Odysseus","cat":"UR+","star":"Green","atk":144500.0,"cls":"","note":""},{"name":"Pan","cat":"UR+","star":"Green","atk":144500.0,"cls":"","note":""},{"name":"Pompey","cat":"UR+","star":"Green","atk":111700.0,"cls":"","note":""},{"name":"Prometheus","cat":"SR","star":"Green","atk":48440.0,"cls":"","note":""},{"name":"Ragnar","cat":"UR+","star":"Green","atk":150100.0,"cls":"","note":"Enemy skill damage reduction bonus reduced by 20% for 2 turns For 3 turns, when the target gains buff, buff transfers to allies"},{"name":"Richard","cat":"UR","star":"Green","atk":129800.0,"cls":"","note":"59% chance to not recieve any debuffs for next 2 turns"},{"name":"Robin Hood","cat":"R","star":"Green","atk":12300.0,"cls":"","note":""},{"name":"Saladin","cat":"SR","star":"Green","atk":25530.0,"cls":"","note":""},{"name":"Shakespeare","cat":"UR","star":"Green","atk":146800.0,"cls":"","note":"If in first 5 turns, 110% extra damage, or extra damage equivalent to 55% ATK otherwise"},{"name":"Socrates","cat":"SSR","star":"Green","atk":98740.0,"cls":"","note":""},{"name":"Spartacus","cat":"UR+","star":"Green","atk":137200.0,"cls":"","note":"Gives shield 21% of total HP, increases skill damage by 21% for 3 turns"},{"name":"Tesla","cat":"SSR","star":"Green","atk":89420.0,"cls":"","note":""},{"name":"Thomas Edison","cat":"SR","star":"Green","atk":26850.0,"cls":"","note":""},{"name":"Tutankhamun","cat":"UR","star":"Green","atk":157700.0,"cls":"","note":"If critical chance hit, removes 1 buff from enemies"},{"name":"Van Helsing","cat":"UR+","star":"Green","atk":307100.0,"cls":"","note":""},{"name":"Victor Hugo","cat":"SR","star":"Green","atk":27460.0,"cls":"","note":""},{"name":"Victoria","cat":"UR","star":"Green","atk":142500.0,"cls":"","note":""},{"name":"Wallace","cat":"SR","star":"Green","atk":27100.0,"cls":"","note":""},{"name":"Yi Sun-sin","cat":"UR","star":"Green","atk":307100.0,"cls":"","note":""}];
 
+  function cleanHero(hero){
+    var item = Object.assign({}, hero);
+    delete item._source;
+    return item;
+  }
   function withIds(list){
-    return list.map(function(h, i){ return Object.assign({id: 'h'+i+'_'+Math.random().toString(36).slice(2,7)}, h); });
+    return list.map(function(h, i){
+      var item = cleanHero(h);
+      var catalogHero = CATALOG_BY_NAME[rosterName(item)];
+      if (catalogHero) item.cls = catalogHero.cls || '';
+      if (!item.id) item.id = 'h'+i+'_'+Math.random().toString(36).slice(2,7);
+      return item;
+    });
   }
-
-  function loadData(tab, seed){
+  function readStoredList(key){
     try{
-      var raw = localStorage.getItem(LS_DATA_PREFIX + tab);
-      if (raw){
-        var d = JSON.parse(raw);
-        if (Array.isArray(d) && d.length) return d;
-      }
-    }catch(e){}
-    return withIds(seed);
+      var raw = localStorage.getItem(key);
+      if (raw === null) return null;
+      var list = JSON.parse(raw);
+      return Array.isArray(list) ? list : null;
+    }catch(e){ return null; }
   }
-  function saveData(tab, list){
-    try{ localStorage.setItem(LS_DATA_PREFIX + tab, JSON.stringify(list)); }catch(e){}
+  function rosterName(hero){ return String(hero && hero.name || '').trim().toLowerCase(); }
+
+  var CATALOG_BY_NAME = Object.create(null);
+  var PERSONAL_SEED_NAMES = Object.create(null);
+  window.HERO_CATALOG.forEach(function(hero){
+    CATALOG_BY_NAME[rosterName(hero)] = hero;
+    if (hero._source === 'personal') PERSONAL_SEED_NAMES[rosterName(hero)] = true;
+  });
+  var SEED_ROSTER = window.HERO_CATALOG.map(cleanHero);
+
+  function saveData(list){
+    try{ localStorage.setItem(LS_ROSTER, JSON.stringify(list)); }catch(e){}
+  }
+  function loadRoster(){
+    var saved = readStoredList(LS_ROSTER);
+    if (saved !== null){
+      var roster = withIds(saved);
+      saveData(roster);
+      return roster;
+    }
+
+    var personal = readStoredList(LS_LEGACY_PERSONAL);
+    var base = readStoredList(LS_LEGACY_BASE);
+    var rows = [];
+    var seen = Object.create(null);
+
+    if (personal !== null){
+      personal.forEach(function(hero){
+        var key = rosterName(hero);
+        if (!key) return;
+        rows.push(cleanHero(hero));
+        seen[key] = true;
+      });
+    }
+
+    window.HERO_CATALOG.forEach(function(seed){
+      var key = rosterName(seed);
+      if (!key || seen[key]) return;
+      if (personal !== null && seed._source === 'personal') return;
+      var item = cleanHero(seed);
+      if (seed._source === 'base'){ item.atk = 0; item.cls = ''; }
+      rows.push(item);
+      seen[key] = true;
+    });
+
+    if (base !== null){
+      base.forEach(function(hero){
+        var key = rosterName(hero);
+        if (!key || seen[key] || PERSONAL_SEED_NAMES[key]) return;
+        var item = cleanHero(hero);
+        item.atk = 0;
+        item.cls = '';
+        rows.push(item);
+        seen[key] = true;
+      });
+    }
+
+    var migrated = withIds(rows);
+    saveData(migrated);
+    return migrated;
   }
 
   var STATE = {
-    tab: 'personal',
-    data: { personal: loadData('personal', SEED_PERSONAL), base: loadData('base', SEED_BASE) },
-    sort: { personal: {key:'value', dir:-1}, base: {key:'value', dir:-1} },
-    filter: { personal: {q:'', cls:'', cat:''}, base: {q:'', cls:'', cat:''} }
+    data: loadRoster(),
+    sort: {key:'value', dir:-1},
+    filter: {q:'', cls:'', cat:''}
   };
 
   var CLASS_OPTIONS = ['Cavalry','Archer','Pikeman','Shieldman'];
@@ -382,11 +434,11 @@
       th.textContent = c.label;
       if (c.sortable){
         th.addEventListener('click', function(){
-          var s = STATE.sort[STATE.tab];
+          var s = STATE.sort;
           if (s.key === c.key) s.dir = -s.dir; else { s.key = c.key; s.dir = (c.key==='name'||c.key==='cat'||c.key==='star'||c.key==='cls') ? 1 : -1; }
           render();
         });
-        var s = STATE.sort[STATE.tab];
+        var s = STATE.sort;
         if (s.key === c.key){
           var arrow = document.createElement('span');
           arrow.className='arrow';
@@ -398,10 +450,39 @@
     });
   }
 
-  function currentList(){ return STATE.data[STATE.tab]; }
+  function currentList(){ return STATE.data; }
+
+  function availableToAdd(){
+    var have = Object.create(null);
+    currentList().forEach(function(hero){ have[rosterName(hero)] = true; });
+    return SEED_ROSTER.filter(function(hero){ return !have[rosterName(hero)]; })
+      .slice().sort(function(a,b){ return a.name.localeCompare(b.name); });
+  }
+
+  function addHeroFromCatalog(name){
+    var seed = SEED_ROSTER.filter(function(hero){ return hero.name === name; })[0];
+    if (!seed) return;
+    currentList().unshift(Object.assign({id:'h_'+Math.random().toString(36).slice(2,9)}, seed));
+    saveData(currentList());
+    render();
+  }
+
+  function renderAddHeroOptions(){
+    var select = document.getElementById('addHeroSelect');
+    select.innerHTML = '<option value="" selected disabled>+ Add hero…</option>';
+    var available = availableToAdd();
+    available.forEach(function(hero){
+      var option = document.createElement('option');
+      option.value = hero.name;
+      option.textContent = hero.name;
+      select.appendChild(option);
+    });
+    select.disabled = !available.length;
+    select.title = available.length ? '' : 'Every catalog hero is already in this list';
+  }
 
   function filteredSorted(){
-    var f = STATE.filter[STATE.tab];
+    var f = STATE.filter;
     var list = currentList().filter(function(h){
       if (f.cls && h.cls !== f.cls) return false;
       if (f.cat && h.cat !== f.cat) return false;
@@ -409,7 +490,7 @@
       return true;
     });
     var withCalc = list.map(function(h){ return Object.assign({}, h, calc(h)); });
-    var s = STATE.sort[STATE.tab];
+    var s = STATE.sort;
     withCalc.sort(function(a,b){
       var av = a[s.key], bv = b[s.key];
       if (s.key==='cat'){ av = -starOrderOfCatRank(a.cat); bv = -starOrderOfCatRank(b.cat); }
@@ -432,42 +513,13 @@
     var h = list.filter(function(x){return x.id===id;})[0];
     if (!h) return;
     Object.assign(h, patch);
-    saveData(STATE.tab, list);
+    saveData(list);
     render();
   }
   function deleteHero(id){
-    STATE.data[STATE.tab] = currentList().filter(function(x){return x.id!==id;});
-    saveData(STATE.tab, STATE.data[STATE.tab]);
+    STATE.data = currentList().filter(function(x){return x.id!==id;});
+    saveData(STATE.data);
     render();
-  }
-  function seedFor(tab){ return tab==='personal' ? SEED_PERSONAL : SEED_BASE; }
-
-  function availableToAdd(){
-    var have = {};
-    currentList().forEach(function(h){ have[h.name] = true; });
-    return seedFor(STATE.tab).filter(function(s){ return !have[s.name]; })
-      .slice().sort(function(a,b){ return a.name.localeCompare(b.name); });
-  }
-
-  function addHeroFromCatalog(name){
-    var seed = seedFor(STATE.tab).filter(function(s){ return s.name === name; })[0];
-    if (!seed) return;
-    var h = Object.assign({id:'h_'+Math.random().toString(36).slice(2,9)}, seed);
-    currentList().unshift(h);
-    saveData(STATE.tab, currentList());
-    render();
-  }
-
-  function renderAddHeroOptions(){
-    var sel = document.getElementById('addHeroSelect');
-    sel.innerHTML = '<option value="" selected disabled>+ Add hero…</option>';
-    var avail = availableToAdd();
-    avail.forEach(function(s){
-      var op = document.createElement('option'); op.value = s.name; op.textContent = s.name;
-      sel.appendChild(op);
-    });
-    sel.disabled = !avail.length;
-    sel.title = avail.length ? '' : 'Every catalog hero is already in this list';
   }
 
   function selectEl(options, value, onchange){
@@ -564,8 +616,7 @@
       tr.appendChild(tdAtk);
 
       var tdCls = document.createElement('td');
-      var clsOpts = [''].concat(CLASS_OPTIONS);
-      tdCls.appendChild(selectEl(clsOpts, h.cls || '', function(v){ updateHero(h.id, {cls:v}); }));
+      tdCls.textContent = h.cls || '—';
       tr.appendChild(tdCls);
 
       var tdTrig = document.createElement('td'); tdTrig.className='num'; tdTrig.textContent = (h.trigger*100).toFixed(0)+'%'; tr.appendChild(tdTrig);
@@ -582,44 +633,32 @@
       tbody.appendChild(tr);
     });
 
-    var avail = availableToAdd().length;
+    var available = availableToAdd().length;
     document.getElementById('countNote').textContent = rows.length + ' of ' + currentList().length + ' heroes shown · sorted by ' +
-      COLS.filter(function(c){return c.key===STATE.sort[STATE.tab].key;}).map(function(c){return c.label;})[0] +
-      ' (' + (STATE.sort[STATE.tab].dir===1?'ascending':'descending') + ')' +
-      (avail ? ' · ' + avail + ' more available to add' : '');
+      COLS.filter(function(c){return c.key===STATE.sort.key;}).map(function(c){return c.label;})[0] +
+      ' (' + (STATE.sort.dir===1?'ascending':'descending') + ')' +
+      (available ? ' · ' + available + ' heroes available to add' : '');
   }
 
-  // ---------------- tabs ----------------
-  document.getElementById('tabbar').addEventListener('click', function(e){
-    var btn = e.target.closest('button[data-tab]');
-    if (!btn) return;
-    STATE.tab = btn.getAttribute('data-tab');
-    document.querySelectorAll('#tabbar button').forEach(function(b){ b.classList.toggle('on', b===btn); });
-    document.getElementById('searchBox').value = STATE.filter[STATE.tab].q;
-    document.getElementById('classFilter').value = STATE.filter[STATE.tab].cls;
-    document.getElementById('rarityFilter').value = STATE.filter[STATE.tab].cat;
-    render();
-  });
-
   document.getElementById('searchBox').addEventListener('input', function(){
-    STATE.filter[STATE.tab].q = this.value;
+    STATE.filter.q = this.value;
     render();
   });
   document.getElementById('classFilter').addEventListener('change', function(){
-    STATE.filter[STATE.tab].cls = this.value;
+    STATE.filter.cls = this.value;
     render();
   });
   document.getElementById('rarityFilter').addEventListener('change', function(){
-    STATE.filter[STATE.tab].cat = this.value;
+    STATE.filter.cat = this.value;
     render();
   });
   document.getElementById('addHeroSelect').addEventListener('change', function(){
     if (this.value) addHeroFromCatalog(this.value);
   });
-  document.getElementById('resetTabBtn').addEventListener('click', function(){
-    if (!confirm('Reset the ' + (STATE.tab==='personal'?'Personal':'Base Values') + ' list back to its original data? Your edits to it will be lost.')) return;
-    STATE.data[STATE.tab] = withIds(STATE.tab==='personal' ? SEED_PERSONAL : SEED_BASE);
-    saveData(STATE.tab, STATE.data[STATE.tab]);
+  document.getElementById('resetRosterBtn').addEventListener('click', function(){
+    if (!confirm('Reset the roster to its original data? Your roster edits will be lost.')) return;
+    STATE.data = withIds(SEED_ROSTER);
+    saveData(STATE.data);
     render();
   });
 
@@ -676,7 +715,6 @@
 
   // ---------------- init ----------------
   renderClassFilterOptions();
-  renderRarityFilterOptions();
   render();
 })();
 </script>
