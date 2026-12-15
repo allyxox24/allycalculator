@@ -63,6 +63,14 @@ window.HERO_CATALOG = [
         "_source":  "personal"
     },
     {
+        "name":  "Annie Oakley",
+        "cat":  "UR+",
+        "star":  "Green",
+        "atk":  0,
+        "cls":  "Archer",
+        "_source":  "personal"
+    },
+    {
         "name":  "Apollo",
         "cat":  "UR+",
         "star":  "Green",
@@ -806,6 +814,15 @@ window.HERO_CATALOG = [
         "star":  "Green",
         "atk":  0,
         "cls":  "Shieldman",
+        "note":  "",
+        "_source":  "personal"
+    },
+    {
+        "name":  "Oda Nobunaga",
+        "cat":  "UR+",
+        "star":  "Green",
+        "atk":  0,
+        "cls":  "Pikeman",
         "note":  "",
         "_source":  "personal"
     },
