@@ -593,6 +593,15 @@ window.HERO_CATALOG = [
         "_source":  "personal"
     },
     {
+        "name":  "Morgana",
+        "cat":  "UR",
+        "star":  "Green",
+        "note":  "",
+        "atk":  0,
+        "cls":  "Archer",
+        "_source":  "base"
+    },
+    {
         "name":  "Merlin",
         "cat":  "UR+",
         "star":  "Green",
