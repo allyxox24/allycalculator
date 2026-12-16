@@ -188,15 +188,6 @@ window.HERO_CATALOG = [
         "_source":  "personal"
     },
     {
-        "name":  "Charles Darwin",
-        "cat":  "SSR",
-        "star":  "Green",
-        "note":  "",
-        "atk":  0,
-        "cls":  "Archer",
-        "_source":  "base"
-    },
-    {
         "name":  "Chaucer",
         "cat":  "R",
         "star":  "Green",
