@@ -827,6 +827,15 @@ window.HERO_CATALOG = [
         "_source":  "personal"
     },
     {
+        "name":  "Santa Claus",
+        "cat":  "UR+",
+        "star":  "Green",
+        "atk":  0,
+        "cls":  "Shieldman",
+        "note":  "",
+        "_source":  "personal"
+    },
+    {
         "name":  "Yi Sun-sin",
         "cat":  "UR",
         "star":  "Green",
